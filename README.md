@@ -1,123 +1,132 @@
 # Procedural Environment Generation and Pathfinding
 
-A C++ simulation generates randomized rectangular obstacles on a 100 × 100 grid, then uses A* reachability checks to test whether the Hunter and Runner and all required patrol points remain connected. Invalid maps are rejected and regenerated until a valid environment is produced.
+This C++17 simulation generates maps for two autonomous agents, a Hunter and a Runner. It places random rectangular obstacles on a 100 Ã— 100 grid, then uses A* to check that the agents can reach each other and all required patrol points are accessible. If a check fails, the generator discards the map and tries again.
 
-## Key Findings
+The SFML 3 simulation shows the agents navigating each accepted map. A separate benchmark measures how obstacle density and patrol requirements affect the cost of generating one.
 
-Across two reported experiments, 32,000 valid environments were collected across 7 patrol-point settings and 25 obstacle-count settings, with 1,000 valid environments per setting. With six patrol points, increasing the obstacle count from 0 to 24 raised mean generation time from 120.29 ms to 3,294.26 ms (27.4×) and mean Hunter-to-Runner path length by 11.5%. Validation acceptance fell from 100% to 3.38%.
+## Key findings
 
-## Features
+Across **32,000 valid maps**, the largest increase in generation time came with a sharp rise in rejected maps. With six patrol points and 24 obstacles, the generator needed nearly **30 attempts per valid map**, while the shortest route between agents grew by just **11.5%**.
 
-- Procedural placement and sizing of rectangular obstacles
-- 100 × 100 navigation graph with A* search
-- Reachability validation for Hunter, Runner, and patrol points
-- SFML rendering of generated environments and agent behavior
-- Automated collection of generation attempts, runtime, graph size, path length, and obstacle area
+| Metric | 0 obstacles | 24 obstacles |
+| --- | ---: | ---: |
+| Mean generation time per valid map | 120.29 ms | 3,294.26 ms |
+| Mean attempts per valid map | 1.00 | 29.60 |
+| Maps passing validation | 100% | 3.38% |
+| Mean shortest path | 113.14 grid units | 126.19 grid units |
 
-## Project Structure
+[Explore the raw data, charts, and regression results in Google Sheets](https://docs.google.com/spreadsheets/d/1aPvitMuhFKXlemo2-0MyBBZ5W3eplMGQATfAVgcdTek/edit?usp=sharing)
 
-| Path | Purpose |
-| --- | --- |
-| `src/Run.cpp` | Interactive SFML simulation |
-| `src/Tester.cpp` | Automated obstacle experiment for current source |
-| `lib/generator.h` | Environment generation and reachability validation |
-| `lib/aStar.h` | A* graph search |
-| `lib/Env.h` | Grid and obstacle representation |
-| `Makefile` | Build and run targets |
-| Google Sheets workbook | Raw data, statistics, regressions, and charts |
+## Build and run
 
-## Build and Run
+Install a C++17 compiler, GNU Make, and the SFML 3 development libraries. The Makefile uses `g++` and links the SFML graphics, window, and system modules.
 
-Requirements:
-
-- C++17-compatible compiler
-- SFML 3 development libraries
-- GNU Make
-
-The source uses SFML 3 APIs. Package names and availability vary by operating system and distribution; verify that the installed development package provides SFML 3 before building. For example, a generic Debian/Ubuntu package install must not be assumed to provide SFML 3.
+From the directory containing the Makefile, build both executables and launch the simulation.
 
 ```bash
 make
 make run
 ```
 
-`make run` launches the interactive simulation. `make clean` removes `Run` and `Tester`.
+| Command | Action |
+| --- | --- |
+| `make run` | Launch the interactive SFML simulation |
+| `make test` | Run the current obstacle benchmark and print measurements to standard output |
+| `make clean` | Remove the `Run` and `Tester` executables |
 
-## Experiments
-
-The reported data differs from the current tester.
-
-| Parameter | Reported patrol-point experiment | Reported obstacle experiment | Current `Tester.cpp` |
-| --- | --- | --- | --- |
-| Patrol points | 0–6 | 6 | 6 |
-| Obstacles | 10 | 0–24 | 16–24 |
-| Configurations | 7 | 25 | 9 |
-| Valid environments per configuration | 1,000 | 1,000 | 1,000 |
+To save the benchmark output without including Make's command echo, run the compiled tester directly.
 
 ```bash
-make test
+./Tester > results.txt
 ```
 
-The current tester fixes six patrol points and prints 1,000 valid environments each for 16 through 24 obstacles to stdout. It does not loop over patrol-point counts, cover 0–15 or 25 obstacles, or write output files directly.
+## Experimental design
 
-## Patrol-Point Results
+Each experiment varied one parameter and collected 1,000 valid maps per setting. Rejected candidates counted toward generation attempts and elapsed time.
 
-In the first reported experiment, the obstacle count remained fixed at 10 while the required patrol-point count increased from 0 to 6.
+| Experiment | Patrol points | Obstacles | Valid maps |
+| --- | ---: | ---: | ---: |
+| Patrol requirements | 0â€“6 | 10 | 7,000 |
+| Obstacle density | 6 | 0â€“24 | 25,000 |
 
-![Mean attempts rose from 1.63 to 4.16 as required patrol points increased from zero to six](docs/images/patrol-points.png)
+**Reproducing the results.** The current `src/Tester.cpp` runs the last nine obstacle settings, from 16 through 24, with six patrol points. It produces measurements for 9,000 valid maps. Repeating the full study requires changing the parameter loops to cover both ranges above.
 
-The chart shows the measured cost of stronger reachability requirements: mean generation attempts rose from 1.63 to 4.16 as the patrol count increased.
+## Results
 
-## Obstacle Results
+### How much do additional patrol points cost?
 
-In the second reported experiment, six patrol points remained fixed while the obstacle count increased from 0 to 24.
+With 10 obstacles on every map, increasing the number of required patrol points from zero to six raised mean generation time from **216 ms to 548 ms**. The reported graph size stayed between roughly 8,558 and 8,635 nodes on average. Adding destinations made it harder for a map to pass validation even though the obstacle count stayed fixed.
 
-![Mean generation time rose from 120 to 3,294 milliseconds at 24 obstacles](docs/images/generation-time.png)
+![Mean generation attempts rose from 1.63 to 4.16 as required patrol points increased from zero to six.](docs/images/patrol-points.png)
 
-Generation time grew sharply as added obstacles reduced the free grid and made repeated validation more expensive.
+### Why does generation slow down as obstacles increase?
 
-### Environment Structure
+With six patrol points fixed, mean generation time rose **27.4Ã—** over the tested range. The time includes every rejected candidate before the generator finds a valid map.
 
-![Mean shortest path increased from 113.14 to 126.19 grid units](docs/images/shortest-path.png)
+![Mean generation time rose from 120 ms to 3,294 ms as obstacle count increased from zero to 24.](docs/images/generation-time.png)
 
-The mean shortest Hunter-to-Runner path increased from 113.14 to 126.19 grid units, a measured rise of 11.5% across the 0–24 obstacle range.
+At 24 obstacles, the generator evaluated **29,598 candidates to produce 1,000 valid maps**. The acceptance rate is the number of valid maps divided by the total number of candidates.
 
-The reported mean remaining graph node count decreased nearly linearly from 10,000 to approximately 6,730. Graph counts are reported values because overlapping rectangles can obscure the exact number of uniquely impacted or still navigable nodes.
+![The share of candidates passing validation fell from 100% to 3.38%.](docs/images/validity-rate.png)
 
-### Validity
+### How much longer are the routes?
 
-![The share of generated maps passing validation fell from 100% to 3.38%](docs/images/validity-rate.png)
+Among maps that passed validation, the shortest Hunter-to-Runner path grew by about **0.54 grid units per additional obstacle**. The route length increased roughly linearly, while the time needed to generate a valid map rose much faster.
 
-Validity is accepted maps divided by total generated attempts. It fell from 100% at zero obstacles to 3.38% at 24 obstacles, showing that random placement became much less likely to satisfy reachability requirements.
+![Mean shortest path length increased from 113.14 to 126.19 grid units.](docs/images/shortest-path.png)
 
 <details>
-<summary>Detailed variability and regression results</summary>
+<summary>Variability and regression models</summary>
 
+### Variability across maps
 
-In the patrol-point experiment, mean generation attempts increased from 1.634 to 4.163; mean generation time increased from 216.45 ms to 547.78 ms. Standard deviations rose from 1.05 to 3.60 attempts and from 149.41 ms to 487.26 ms. Maximum observed attempts increased from 11 to 27, and maximum generation time increased from 1,655 ms to 4,090 ms.
+| Measurement | 0 patrol points | 6 patrol points |
+| --- | ---: | ---: |
+| Mean attempts | 1.634 | 4.163 |
+| Standard deviation of attempts | 1.05 | 3.60 |
+| Maximum attempts | 11 | 27 |
+| Mean generation time | 216.45 ms | 547.78 ms |
+| Standard deviation of generation time | 149.41 ms | 487.26 ms |
+| Maximum generation time | 1,655 ms | 4,090 ms |
 
-In the obstacle experiment, mean generation attempts increased from 1 to 29.598 and mean generation time from 120.29 ms to 3,294.26 ms. Standard deviations increased from 0 to 28.19 attempts and from 25.71 ms to 3,117.78 ms. Mean obstacle area remained near 101 square grid cells. The spread of the mean obstacle area across maps shrank as obstacle count increased: its standard deviation fell from 89.90 at one obstacle to 18.05 at 24 obstacles, following approximately `SD(n) = 87.4n^-0.501` with R-squared approximately 0.996.
+In the obstacle experiment, the standard deviation of generation time increased from 25.71 ms to 3,117.78 ms. The standard deviation of attempts increased from 0 to 28.19.
 
-Reported regression summaries include:
+Mean obstacle area stayed near 101 grid cells. The standard deviation of **each map's average obstacle area** fell from 89.90 cells with one obstacle to 18.05 cells with 24. Averaging more obstacles made the per-map averages more consistent.
 
-- Remaining graph nodes: `N(x) = -136.10x + 9998.33`, R-squared approximately 0.99994
-- Mean shortest path: approximately linear, with about 0.54 grid units per obstacle and R-squared approximately 0.998
-- Generation time: `T(n) = 152e^(0.127n)`, R-squared approximately 0.997
-- Validity: `V(x) = e^-0.14x`, representing approximately a 13.1% relative decrease per added obstacle
+### Regression models
 
+Here, *n* is the number of obstacles. These fits describe the observed settings. The obstacle-area model starts at one obstacle.
+
+| Measurement | Approximate fit | RÂ² |
+| --- | --- | ---: |
+| Mean generation time (ms) | $152e^{0.127n}$ | 0.997 |
+| Acceptance rate (fraction) | $e^{-0.14n}$ | â€” |
+| Mean reported graph nodes | $9998.33 - 136.10n$ | 0.99994 |
+| Mean shortest path length | Linear, +0.54 grid units per obstacle | 0.998 |
+| Standard deviation of per-map mean obstacle area | $87.4n^{-0.501}$ | 0.996 |
 
 </details>
 
-## Limitations and Future Work
+## Limitations and next steps
 
-Repeatedly rejecting generated maps makes validation increasingly expensive and can produce unstructured layouts with overlapping obstacles. The reported measurements describe these specific random-rectangle experiments rather than a general guarantee about every map or hardware configuration.
+Random rectangles can overlap and do not guarantee structured layouts such as rooms or corridors. The reported graph count fell from 10,000 to about 6,730 nodes. Overlapping obstacles may affect how nodes are counted, so the exact number of distinct navigable cells needs separate verification.
 
-Future work could include faster rejection and graph-update strategies, controlled obstacle overlap, more diverse layout constraints, and full reproducible automation for every reported experiment.
+Two improvements would make the benchmark easier to reproduce and extend.
 
-## Data and Analysis
+- Expose experiment type, parameter range, sample count, and random seed as command-line options.
+- Compare the current generator with one that checks connectivity during obstacle placement. Measure whether earlier rejection saves enough work to offset the extra checks.
 
-The accompanying [Google Sheets workbook](https://docs.google.com/spreadsheets/d/1aPvitMuhFKXlemo2-0MyBBZ5W3eplMGQATfAVgcdTek/edit?usp=sharing) contains raw experimental data, descriptive statistics, regression analysis, and charts.
+## Source guide
 
-## AI-Assisted Development
+| File | Responsibility |
+| --- | --- |
+| [src/Run.cpp](src/Run.cpp) | SFML simulation and agent behavior |
+| [src/Tester.cpp](src/Tester.cpp) | Benchmark loop and measurement output |
+| [lib/generator.h](lib/generator.h) | Obstacle placement and reachability checks |
+| [lib/aStar.h](lib/aStar.h) | A* pathfinding |
+| [lib/Env.h](lib/Env.h) | Grid and obstacle representation |
+| [Makefile](Makefile) | Build, run, test, and clean targets |
 
-ChatGPT assisted with large-scale data processing, spreadsheet automation, statistical interpretation, and technical documentation. The experimental design, implementation, and evaluation were directed and reviewed by the author.
+## AI assistance
+
+I designed the experiments, implemented the simulation and benchmark, and reviewed the results. I used ChatGPT to help process the data, automate spreadsheet formatting and chart creation, interpret statistical trends, and draft and revise the documentation.
