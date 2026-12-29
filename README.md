@@ -1,6 +1,6 @@
 # Procedural Environment Generation and Pathfinding
 
-This C++17 simulation generates maps for two autonomous agents, a Hunter and a Runner. It places random rectangular obstacles on a 100 Ã— 100 grid, then uses A* to check that the agents can reach each other and all required patrol points are accessible. If a check fails, the generator discards the map and tries again.
+This C++17 simulation generates maps for two autonomous agents, a Hunter and a Runner. It places random rectangular obstacles on a 100 by 100 grid, then uses A* to check that the agents can reach each other and all required patrol points are accessible. If a check fails, the generator discards the map and tries again.
 
 The SFML 3 simulation shows the agents navigating each accepted map. A separate benchmark measures how obstacle density and patrol requirements affect the cost of generating one.
 
