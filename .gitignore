@@ -1,0 +1,18 @@
+# Build outputs
+/Run
+/Tester
+*.o
+*.obj
+*.a
+*.so
+*.dll
+*.exe
+
+# Generated benchmark output
+/results.txt
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
