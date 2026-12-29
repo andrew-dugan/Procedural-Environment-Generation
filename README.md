@@ -46,8 +46,8 @@ Each experiment varied one parameter and collected 1,000 valid maps per setting.
 
 | Experiment | Patrol points | Obstacles | Valid maps |
 | --- | ---: | ---: | ---: |
-| Patrol requirements | 0â€“6 | 10 | 7,000 |
-| Obstacle density | 6 | 0â€“24 | 25,000 |
+| Patrol requirements | 0-6 | 10 | 7,000 |
+| Obstacle density | 6 | 0-24 | 25,000 |
 
 **Reproducing the results.** The current `src/Tester.cpp` runs the last nine obstacle settings, from 16 through 24, with six patrol points. It produces measurements for 9,000 valid maps. Repeating the full study requires changing the parameter loops to cover both ranges above.
 
