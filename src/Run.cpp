@@ -17,15 +17,16 @@
 
 int main()
 {
-    Env env;
-    aStar a;
-    aStar a2;
-    aStar a3;
-    aStar a4;
+    Env enviorment;
+    const int NUMBER_OF_OBJECTS = 24;
 
-    int i1 = 0;
-    int i2 = 0;
-    int objN = 24;
+    aStar chasePathfinder;
+    aStar patrolPathfinder;
+    aStar sightlinePathfinder;
+    aStar fleePathfinder;
+
+    int runnerWanderCounter = 0;
+    int hunterWanderCounter = 0;
 
     PositionCalculator postionCalc;
     PositionCalculator postionCalc2;
@@ -68,22 +69,21 @@ int main()
     std::uniform_int_distribution<int> dist(0, 1);
     int random = dist(gen);
 
-    if (!texture.loadFromFile("boid-sm.png"))
+    if (!texture.loadFromFile("docs/images/boid-sm.png"))
     {
         return 1;
     }
 
     sf::Sprite hunter(texture);
-    hunter.setColor(sf::Color::Blue);
     hunter.setOrigin({texture.getSize().x / 2.f, texture.getSize().y / 2.f});
 
     sf::Sprite runner(texture);
     runner.setOrigin({texture.getSize().x / 2.f, texture.getSize().y / 2.f});
     runner.setPosition({900, 900});
 
-    Seek seek(env, a, postionCalc, orientationCalc, hunter, spriteKh);
-    Seek patrol(env, a2, postionCalc, orientationCalc, hunter, spriteKh);
-    Seek flee(env, a4, postionCalc2, orientationCalc, runner, spriteK);
+    Seek seek(enviorment, chasePathfinder, postionCalc, orientationCalc, hunter, spriteKh);
+    Seek patrol(enviorment, patrolPathfinder, postionCalc, orientationCalc, hunter, spriteKh);
+    Seek flee(enviorment, fleePathfinder, postionCalc2, orientationCalc, runner, spriteK);
 
     patrol.hunting = false;
     bool chasing = false;
@@ -97,25 +97,20 @@ int main()
 
     sf::Vector2i patrolPoints[6] = {
         {120, 130},
-        //{550, 80},
         {880, 110},
-        //{870, 300},
         {690, 480},
-        //{910, 890},
         {450, 940},
-        // {120, 890},
         {120, 510},
-        //{450, 500},
         {510, 270}};
 
     patrol.target = &patrolPoints[0];
     hunter.setPosition({100.f, 100.f});
-    Generator envgen(env, a2, patrolPoints, 6);
-    envgen.gen(objN);
-    a.importGraph(env.g);
-    a2.importGraph(env.g);
-    a3.importGraph(env.g);
-    a4.importGraph(env.g);
+    Generator envgen(enviorment, patrolPathfinder, patrolPoints, 6);
+    envgen.gen(NUMBER_OF_OBJECTS);
+    chasePathfinder.importGraph(enviorment.g);
+    patrolPathfinder.importGraph(enviorment.g);
+    sightlinePathfinder.importGraph(enviorment.g);
+    fleePathfinder.importGraph(enviorment.g);
     sf::RenderWindow window(sf::VideoMode({windowWidth, windowHeight}), "title");
     window.setPosition({100, 100});
     window.clear(sf::Color::White);
@@ -165,18 +160,18 @@ int main()
                           wClock.restart();
     sf::Vector2f hunterv = hunter.getPosition();
     sf::Vector2f runnerv = runner.getPosition();
-    int x = static_cast<int>(std::round(hunterv.x / env.cSize));
-    int y = static_cast<int>(std::round(hunterv.y / env.cSize));
+    int x = static_cast<int>(std::round(hunterv.x / enviorment.cSize));
+    int y = static_cast<int>(std::round(hunterv.y / enviorment.cSize));
     int startNode = toNode(x, y);
 
-    x = static_cast<int>(std::round(runnerv.x / env.cSize));
-    y = static_cast<int>(std::round(runnerv.y / env.cSize));
+    x = static_cast<int>(std::round(runnerv.x / enviorment.cSize));
+    y = static_cast<int>(std::round(runnerv.y / enviorment.cSize));
     int endNode = toNode(x, y);
-    envgen.gen(objN);
-    a.importGraph(env.g);
-    a2.importGraph(env.g);
-    a3.importGraph(env.g);
-    a4.importGraph(env.g);
+    envgen.gen(NUMBER_OF_OBJECTS);
+    chasePathfinder.importGraph(enviorment.g);
+    patrolPathfinder.importGraph(enviorment.g);
+    sightlinePathfinder.importGraph(enviorment.g);
+    fleePathfinder.importGraph(enviorment.g);
     return 1; });
 
     // Chase behavior
@@ -203,7 +198,7 @@ int main()
     hunt.add<BTAction>([&]()
                        {
                            hClock.restart();
-
+                           
 
                            if (seek.seek())
                            {
@@ -240,7 +235,7 @@ int main()
 
     movement.add<BTAction>([&]()
                            {
-                               wander(hunter, hClock, spriteKh, env, i2);
+                               wander(hunter, hClock, spriteKh, enviorment, hunterWanderCounter);
 
 
                                if (j != 100)
@@ -252,13 +247,13 @@ int main()
 
     sf::Vector2f hunterv = hunter.getPosition();
     sf::Vector2f runnerv = runner.getPosition();
-    int x = static_cast<int>(std::round(hunterv.x / env.cSize));
-    int y = static_cast<int>(std::round(hunterv.y / env.cSize));
+    int x = static_cast<int>(std::round(hunterv.x / enviorment.cSize));
+    int y = static_cast<int>(std::round(hunterv.y / enviorment.cSize));
 
     int startNode = toNode(x, y);
 
-    x = static_cast<int>(std::round(runnerv.x / env.cSize));
-    y = static_cast<int>(std::round(runnerv.y / env.cSize));
+    x = static_cast<int>(std::round(runnerv.x / enviorment.cSize));
+    y = static_cast<int>(std::round(runnerv.y / enviorment.cSize));
     int endNode = toNode(x, y);
 
     while (window.isOpen())
@@ -314,22 +309,22 @@ int main()
 
         window.clear(sf::Color::White);
 
-        int dx = std::abs((int)(hunterv.x / env.cSize) - (int)(runnerv.x / env.cSize));
-        int dy = std::abs((int)(hunterv.y / env.cSize) - (int)(runnerv.y / env.cSize));
+        int dx = std::abs((int)(hunterv.x / enviorment.cSize) - (int)(runnerv.x / enviorment.cSize));
+        int dy = std::abs((int)(hunterv.y / enviorment.cSize) - (int)(runnerv.y / enviorment.cSize));
 
-        int x = static_cast<int>(std::round(hunterv.x / env.cSize));
-        int y = static_cast<int>(std::round(hunterv.y / env.cSize));
+        int x = static_cast<int>(std::round(hunterv.x / enviorment.cSize));
+        int y = static_cast<int>(std::round(hunterv.y / enviorment.cSize));
         int startNode = toNode(x, y);
 
-        x = static_cast<int>(std::round(runnerv.x / env.cSize));
-        y = static_cast<int>(std::round(runnerv.y / env.cSize));
+        x = static_cast<int>(std::round(runnerv.x / enviorment.cSize));
+        y = static_cast<int>(std::round(runnerv.y / enviorment.cSize));
         int endNode = toNode(x, y);
 
-        a3.search(startNode, endNode);
+        sightlinePathfinder.search(startNode, endNode);
 
-        sightLine = !a3.getPath().empty() &&
-                    a3.getDistance() <= std::max(dx, dy) +
-                                            (std::sqrt(2.0) - 1.0) * std::min(dx, dy);
+        sightLine = !sightlinePathfinder.getPath().empty() &&
+                    sightlinePathfinder.getDistance() <= std::max(dx, dy) +
+                                                             (std::sqrt(2.0) - 1.0) * std::min(dx, dy);
 
         if (sightLine)
         {
@@ -355,7 +350,7 @@ int main()
             else
             {
                 auto oldP = runner.getPosition();
-                returningHome = wander(runner, wClock, spriteK, env, i1);
+                returningHome = wander(runner, wClock, spriteK, enviorment, runnerWanderCounter);
                 if (returningHome)
                 {
                     runner.setPosition(oldP);
@@ -366,6 +361,27 @@ int main()
         spriteKh.position = hunter.getPosition();
 
         root.tick();
+        // Red: Hunter's current movement path
+        for (int id : (chasing ? seek.path : patrol.path))
+        {
+            sf::Vector2f cords = {
+                enviorment.getNode(id)->cords[0] * 10.f,
+                enviorment.getNode(id)->cords[1] * 10.f};
+
+            dot.setPosition(cords);
+            window.draw(dot);
+        }
+
+        // Green: Shortest path between Hunter and Runner
+        for (int id : sightlinePathfinder.getPath())
+        {
+            sf::Vector2f cords = {
+                enviorment.getNode(id)->cords[0] * 10.f,
+                enviorment.getNode(id)->cords[1] * 10.f};
+
+            gdot.setPosition(cords);
+            window.draw(gdot);
+        }
 
         std::queue<sf::CircleShape> temp = breadcrumbs;
 
@@ -375,7 +391,7 @@ int main()
             temp.pop();
         }
 
-        for (const auto &obj : env.objects)
+        for (const auto &obj : enviorment.objects)
         {
             window.draw(obj);
         }
